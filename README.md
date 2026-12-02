@@ -109,7 +109,7 @@ Plans and prices are on [lyreleads.com/pricing](https://lyreleads.com/pricing).
 
 ## Compatibility
 
-Built with the `n8n-node` tool and tested on n8n 2.x. It has no runtime dependencies.
+Built with the `n8n-node` tool (1.4.1) against `n8n-workflow` 3.4. It has no runtime dependencies.
 
 ## Resources
 
