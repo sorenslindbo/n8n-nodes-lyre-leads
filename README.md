@@ -104,6 +104,7 @@ Prices are in tokens, taken from your Lyre Leads balance.
 - Verifying an email is 3 tokens, charged only when it comes back verified.
 - The owner's own email is 10 tokens and a contact from Find Contacts is 25, both charged only when the address comes back verified.
 - Every operation that only reads is free.
+- On the free plan, a balance of 200 or more keeps 100 back for owners' emails and email checks, as the website does. Both searches have **Use Whole Balance** to spend those too.
 
 Plans and prices are on [lyreleads.com/pricing](https://lyreleads.com/pricing).
 

@@ -28,6 +28,16 @@ const detailOption: INodeProperties = {
 	routing: { send: { type: 'body', property: 'detail' } },
 };
 
+const spendAllOption: INodeProperties = {
+	displayName: 'Use Whole Balance',
+	name: 'spend_all',
+	type: 'boolean',
+	default: false,
+	description:
+		'Whether a free account may spend its whole balance. A free account with 200 tokens or more keeps 100 back for owners’ emails and email checks, as the website does.',
+	routing: { send: { type: 'body', property: 'spend_all' } },
+};
+
 export const searchDescription: INodeProperties[] = [
 	{
 		displayName: 'Operation',
@@ -205,6 +215,7 @@ export const searchDescription: INodeProperties[] = [
 				description: 'The page to start at. Start Page plus Pages minus one is at most 5.',
 				routing: { send: { type: 'body', property: 'page' } },
 			},
+			spendAllOption,
 			{
 				displayName: 'Wait for Websites (Seconds)',
 				name: 'wait_seconds',
@@ -261,15 +272,7 @@ export const searchDescription: INodeProperties[] = [
 				],
 				routing: { send: { type: 'body', property: 'mode' } },
 			},
-			{
-				displayName: 'Use Whole Balance',
-				name: 'spend_all',
-				type: 'boolean',
-				default: false,
-				description:
-					'Whether a free account may spend its whole balance. Without it, a free account keeps 100 tokens back for emails and checks.',
-				routing: { send: { type: 'body', property: 'spend_all' } },
-			},
+			spendAllOption,
 		],
 	},
 
