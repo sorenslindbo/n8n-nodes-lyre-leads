@@ -1,4 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { returnAllOption } from '../shared/descriptions';
 import { sendContactIds } from '../shared/transforms';
 
 const forContact = { resource: ['contact'] };
@@ -49,26 +50,7 @@ export const contactDescription: INodeProperties[] = [
 		displayOptions: only('verifyEmails'),
 		routing: { send: { preSend: [sendContactIds] } },
 	},
-	{
-		displayName: 'Return All',
-		name: 'returnAll',
-		type: 'boolean',
-		displayOptions: only('getAll'),
-		default: false,
-		description: 'Whether to return all results or only up to a given limit',
-		routing: {
-			send: { paginate: '={{ $value }}', type: 'query', property: 'limit', value: '500' },
-			operations: {
-				pagination: {
-					type: 'generic',
-					properties: {
-						continue: '={{ ($response.body.page ?? 1) < ($response.body.totalPages ?? 0) }}',
-						request: { qs: { page: '={{ ($response.body.page ?? 1) + 1 }}' } },
-					},
-				},
-			},
-		},
-	},
+	returnAllOption({ resource: ['contact'], operation: ['getAll'] }),
 	{
 		displayName: 'Limit',
 		name: 'limit',

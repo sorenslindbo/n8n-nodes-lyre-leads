@@ -1,6 +1,57 @@
-import type { INodeProperties } from 'n8n-workflow';
+import type {
+	DeclarativeRestApiSettings,
+	IDataObject,
+	IExecutePaginationFunctions,
+	INodeExecutionData,
+	INodeProperties,
+} from 'n8n-workflow';
 
 type Show = { [key: string]: string[] };
+
+/** The page size Return All asks for; the API's ceiling for a key. */
+export const PAGE_SIZE = 500;
+
+// A ceiling on pages, so a misbehaving answer can't keep a workflow paging forever.
+const MAX_PAGES = 1000;
+
+/**
+ * Return All for the routes paged with page and limit (GET /api/v1/leads, the rows of
+ * one area search, GET /api/v1/people). Every request keeps the operation's whole
+ * query, filters included, and only the page moves; n8n's generic pagination
+ * replaces the query instead, which loses the filters from page 2 on. It stops on
+ * the first page that comes back short.
+ */
+export async function pageThrough(
+	this: IExecutePaginationFunctions,
+	requestData: DeclarativeRestApiSettings.ResultOptions,
+): Promise<INodeExecutionData[]> {
+	const all: INodeExecutionData[] = [];
+	const baseQuery = { ...((requestData.options.qs as IDataObject | undefined) ?? {}) };
+	for (let page = 1; page <= MAX_PAGES; page++) {
+		const items = await this.makeRoutingRequest({
+			...requestData,
+			options: { ...requestData.options, qs: { ...baseQuery, limit: PAGE_SIZE, page } },
+		});
+		all.push(...items);
+		if (items.length < PAGE_SIZE) break;
+	}
+	return all;
+}
+
+export function returnAllOption(show: Show): INodeProperties {
+	return {
+		displayName: 'Return All',
+		name: 'returnAll',
+		type: 'boolean',
+		displayOptions: { show },
+		default: false,
+		description: 'Whether to return all results or only up to a given limit',
+		routing: {
+			send: { paginate: '={{ $value }}' },
+			operations: { pagination: pageThrough },
+		},
+	};
+}
 
 /**
  * Return All and Limit for the routes paged with page and limit, whose answer
@@ -9,36 +60,7 @@ type Show = { [key: string]: string[] };
  */
 export function pagedLeads(show: Show): INodeProperties[] {
 	return [
-		{
-			displayName: 'Return All',
-			name: 'returnAll',
-			type: 'boolean',
-			displayOptions: { show },
-			default: false,
-			description: 'Whether to return all results or only up to a given limit',
-			routing: {
-				send: {
-					paginate: '={{ $value }}',
-					type: 'query',
-					property: 'limit',
-					value: '500',
-				},
-				operations: {
-					pagination: {
-						type: 'generic',
-						properties: {
-							continue:
-								'={{ ($response.body.pagination?.page ?? 1) < ($response.body.pagination?.totalPages ?? 0) }}',
-							request: {
-								qs: {
-									page: '={{ ($response.body.pagination?.page ?? 1) + 1 }}',
-								},
-							},
-						},
-					},
-				},
-			},
-		},
+		returnAllOption(show),
 		{
 			displayName: 'Limit',
 			name: 'limit',
