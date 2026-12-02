@@ -1,8 +1,38 @@
-import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
+import {
+	NodeConnectionTypes,
+	type INodeProperties,
+	type INodePropertyOptions,
+	type INodeType,
+	type INodeTypeDescription,
+} from 'n8n-workflow';
 import { contactDescription } from './resources/contact';
 import { leadDescription } from './resources/lead';
 import { accountDescription, areaDescription, jobDescription } from './resources/other';
 import { searchDescription } from './resources/search';
+import { throwOnApiError } from './shared/transforms';
+
+/**
+ * Every operation's answer goes through throwOnApiError first, so a failed call
+ * reports Lyre's own reason. Applied here to all of them at once, so a new operation
+ * can't be added without it.
+ */
+function withApiErrors(properties: INodeProperties[]): INodeProperties[] {
+	return properties.map((property) => {
+		if (property.name !== 'operation' || !Array.isArray(property.options)) return property;
+		const options = (property.options as INodePropertyOptions[]).map((option) => {
+			const routing = option.routing ?? {};
+			const output = routing.output ?? {};
+			return {
+				...option,
+				routing: {
+					...routing,
+					output: { ...output, postReceive: [throwOnApiError, ...(output.postReceive ?? [])] },
+				},
+			};
+		});
+		return { ...property, options };
+	});
+}
 
 export class LyreLeads implements INodeType {
 	description: INodeTypeDescription = {
@@ -32,8 +62,10 @@ export class LyreLeads implements INodeType {
 				Accept: 'application/json',
 				'Content-Type': 'application/json',
 			},
+			// Error answers reach throwOnApiError, which reports them in Lyre's words.
+			ignoreHttpStatusErrors: true,
 		},
-		properties: [
+		properties: withApiErrors([
 			{
 				displayName: 'Resource',
 				name: 'resource',
@@ -55,6 +87,6 @@ export class LyreLeads implements INodeType {
 			...jobDescription,
 			...areaDescription,
 			...accountDescription,
-		],
+		]),
 	};
 }

@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-lyre-leads",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n nodes for Lyre Leads: local businesses from Google Maps, read from their own websites, with verified emails and named owners.",
 	"license": "MIT",
 	"homepage": "https://github.com/sorenslindbo/n8n-nodes-lyre-leads#readme",

@@ -38,7 +38,7 @@ You need a Lyre Leads account and an API key. Every plan has API access, the fre
 | Estimate Areas | How big an area search would be before you run it. | Free |
 | Get Status | Progress of an area search, and whether it has finished. | Free |
 | Get Results | The businesses an area search added, with filters. | Free |
-| Get City Results | Reads a city search again by its search ID, optionally waiting until its websites have been read. | Free |
+| Get City Results | The businesses a city search added to your account, by its search ID, optionally waiting until their websites have been read. Businesses you already held aren't in it. | Free |
 | Cancel | Stops a running area search. | Free |
 
 **Lead** (a business you hold)
@@ -109,7 +109,7 @@ Plans and prices are on [lyreleads.com/pricing](https://lyreleads.com/pricing).
 
 ## Compatibility
 
-Built with the `n8n-node` tool (1.4.1) against `n8n-workflow` 3.4. It has no runtime dependencies.
+Built with the `n8n-node` tool (1.4.1) against `n8n-workflow` 3.4, and tested in n8n 2.50.6 against the live Lyre Leads API. It has no runtime dependencies.
 
 ## Resources
 

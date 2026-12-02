@@ -60,9 +60,9 @@ export const searchDescription: INodeProperties[] = [
 			{
 				name: 'Get City Results',
 				value: 'getCityResults',
-				action: 'Get the businesses of a city search',
+				action: 'Get the businesses a city search added',
 				description:
-					'Free. Read a city search again by its search ID, optionally waiting until its websites have been read.',
+					'Free. The businesses a city search added to your account, by its search ID, optionally waiting until their websites have been read. Businesses you already held are not in it.',
 				routing: {
 					request: { method: 'GET', url: '/api/v1/results' },
 					output: {

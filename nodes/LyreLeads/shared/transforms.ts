@@ -1,11 +1,75 @@
 import {
+	NodeApiError,
 	NodeOperationError,
 	type IDataObject,
 	type IExecuteSingleFunctions,
 	type IHttpRequestOptions,
 	type IN8nHttpFullResponse,
 	type INodeExecutionData,
+	type JsonObject,
 } from 'n8n-workflow';
+
+/** The areas a search couldn't place, in words, from the API's unknown[] and ambiguous[]. */
+export function describeAreaProblems(body: IDataObject): string | undefined {
+	const lines: string[] = [];
+	const label = (c: IDataObject) => `${String(c.label ?? c.name)} (${String(c.id)})`;
+	for (const a of (Array.isArray(body.ambiguous) ? body.ambiguous : []) as IDataObject[]) {
+		const candidates = (Array.isArray(a.candidates) ? a.candidates : []) as IDataObject[];
+		lines.push(
+			`"${String(a.input)}" fits ${String(a.total ?? candidates.length)} places, such as ${candidates
+				.slice(0, 5)
+				.map(label)
+				.join(', ')}. Add the state, or use the ID in brackets.`,
+		);
+	}
+	for (const u of (Array.isArray(body.unknown) ? body.unknown : []) as IDataObject[]) {
+		const suggestions = (Array.isArray(u.suggestions) ? u.suggestions : []) as IDataObject[];
+		lines.push(
+			suggestions.length
+				? `"${String(u.input)}" isn't known. Did you mean ${suggestions.map(label).join(', ')}?`
+				: `"${String(u.input)}" isn't known. Area → Get Many lists the names a search accepts.`,
+		);
+	}
+	return lines.length ? lines.join('\n') : undefined;
+}
+
+/**
+ * Lyre's answers carry their reason in "error" ("Insufficient leads.", "1 area is not
+ * known for United States."). n8n would replace it with a stock line such as "Bad
+ * request - please check your parameters", and with Continue On Fail or in an AI
+ * agent that stock line is all anyone sees. Every operation runs this first, on
+ * responses that requestDefaults lets through with ignoreHttpStatusErrors.
+ */
+export async function throwOnApiError(
+	this: IExecuteSingleFunctions,
+	items: INodeExecutionData[],
+	response: IN8nHttpFullResponse,
+): Promise<INodeExecutionData[]> {
+	if (response.statusCode < 400) return items;
+	const body = (
+		response.body && typeof response.body === 'object'
+			? response.body
+			: { error: String(response.body ?? '') }
+	) as IDataObject;
+	const reason =
+		(typeof body.error === 'string' && body.error) ||
+		(typeof body.message === 'string' && body.message) ||
+		`Lyre Leads answered with status ${response.statusCode}`;
+	const extras: string[] = [];
+	const areas = describeAreaProblems(body);
+	if (areas) extras.push(areas);
+	if (body.leads_needed !== undefined) {
+		extras.push(
+			`Needs ${String(body.leads_needed)} tokens; the balance is ${String(body.leads_balance)}.`,
+		);
+	}
+	if (typeof body.code === 'string') extras.push(`Code: ${body.code}`);
+	throw new NodeApiError(this.getNode(), body as JsonObject, {
+		message: reason,
+		description: extras.length ? extras.join('\n') : undefined,
+		httpCode: String(response.statusCode),
+	});
+}
 
 /**
  * Lead and contact ids arrive as a comma-separated string ("101, 102"), a single
